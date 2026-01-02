@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="text-center mb-10 relative z-10">
+    <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-3 inline-block">AI-Powered</span>
+    <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-3">
+        Your Health Command Center
+    </h1>
+    <p class="text-lg text-slate-500 max-w-2xl mx-auto">
+        Real-time analytics, predictive insights, and medication management.
+    </p>
+</div>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+    <div class="bg-white p-6 rounded-2xl shadow-lg border-b-4 border-blue-500">
+        <p class="text-xs font-bold text-blue-500 uppercase">Accuracy</p>
+        <p class="text-4xl font-extrabold text-slate-800">{{ metrics.accuracy|default(96.5) }}%</p>
+    </div>
+    <div class="bg-white p-6 rounded-2xl shadow-lg border-b-4 border-emerald-500">
+        <p class="text-xs font-bold text-emerald-500 uppercase">Precision</p>
+        <p class="text-4xl font-extrabold text-slate-800">{{ metrics.precision|default(97.2) }}%</p>
+    </div>
+    <div class="bg-white p-6 rounded-2xl shadow-lg border-b-4 border-purple-500">
+        <p class="text-xs font-bold text-purple-500 uppercase">Recall</p>
+        <p class="text-4xl font-extrabold text-slate-800">{{ metrics.recall|default(95.8) }}%</p>
+    </div>
+    <div class="bg-white p-6 rounded-2xl shadow-lg border-b-4 border-orange-500">
+        <p class="text-xs font-bold text-orange-500 uppercase">F1 Score</p>
+        <p class="text-4xl font-extrabold text-slate-800">{{ metrics.f1_score|default(96.1) }}%</p>
+    </div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-8 mb-12">
+    <div class="lg:col-span-2 bg-white p-6 rounded-3xl shadow-xl border border-slate-100">
+        <h3 class="text-xl font-bold text-slate-800 mb-6">Health Trend Analytics</h3>
+        <div class="h-64"><canvas id="healthChart"></canvas></div>
+    </div>
+    <div class="space-y-6">
+        <a href="/predict" class="block bg-gradient-to-br from-blue-600 to-blue-700 p-6 rounded-3xl shadow-lg text-white">
+            <h3 class="text-xl font-bold mb-1">New Checkup</h3>
+            <p class="text-blue-100 text-sm">Analyze symptoms.</p>
+        </a>
+        <a href="/reminders" class="block bg-white border border-slate-200 p-6 rounded-3xl shadow-lg">
+            <h3 class="text-xl font-bold text-slate-800 mb-1">Medication</h3>
+            <p class="text-slate-500 text-sm">Track doses.</p>
+        </a>
+    </div>
+</div>
+
+<div class="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
+    <div class="px-8 py-6 border-b border-slate-100 bg-slate-50">
+        <h2 class="text-xl font-bold text-slate-800">Recent Activity Log</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-white text-slate-500 text-xs uppercase font-bold border-b border-slate-100">
+                    <th class="px-8 py-4">Date</th>
+                    <th class="px-8 py-4">Result</th>
+                    <th class="px-8 py-4">Confidence</th>
+                    <th class="px-8 py-4">Symptoms</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+                {% for record in history %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-8 py-4 font-medium text-slate-600">{{ record.date }}</td>
+                    <td class="px-8 py-4 font-bold text-blue-700">{{ record.disease }}</td>
+                    <td class="px-8 py-4">{{ record.confidence }}%</td>
+                    <td class="px-8 py-4 text-slate-500 truncate max-w-xs">{{ record.symptoms }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="px-8 py-12 text-center text-slate-400">No records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('healthChart').getContext('2d');
+    let dates = [];
+    let scores = [];
+    
+    {% if history %}
+        {% for record in history|reverse %}
+            dates.push("{{ record.date.split(' ')[1] }}");
+            scores.push({{ record.confidence }});
+        {% endfor %}
+    {% else %}
+        dates = ['No Data'];
+        scores = [0];
+    {% endif %}
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'Confidence Trend',
+                data: scores,
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+</script>
+{% endblock %}

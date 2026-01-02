@@ -1,0 +1,11 @@
+flask
+flask-pymongo
+pymongo
+pandas
+scikit-learn
+numpy
+joblib
+flask-login
+authlib
+requests
+werkzeug

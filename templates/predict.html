@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid lg:grid-cols-12 gap-6 lg:gap-8">
+    <div class="lg:col-span-7">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 flex flex-col h-[650px] overflow-hidden relative">
+            <div class="p-6 border-b border-slate-100 bg-white z-20 shadow-sm flex-shrink-0">
+                <h2 class="text-2xl font-bold text-slate-800">Symptom Selector</h2>
+                <input type="text" id="searchBox" onkeyup="filterSymptoms()" placeholder="Type to search..." class="w-full mt-4 pl-4 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 bg-slate-50/30 custom-scrollbar">
+                <form id="predictForm">
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="symptomGrid">
+                        {% for symptom in symptoms %}
+                        <label class="symptom-item cursor-pointer group select-none relative h-full">
+                            <input type="checkbox" value="{{ symptom.id }}" class="peer sr-only">
+                            <div class="p-3 h-full rounded-xl border border-slate-200 bg-white peer-checked:bg-blue-600 peer-checked:text-white hover:border-blue-400 flex items-center gap-2">
+                                <span class="truncate text-xs font-semibold capitalize flex-grow">{{ symptom.name }}</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </form>
+            </div>
+            <div class="p-4 border-t border-slate-100 bg-white z-20 flex-shrink-0">
+                <button type="button" onclick="makePrediction()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg">Analyze Selected</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-5">
+        <div id="placeholder" class="bg-white/80 backdrop-blur-md rounded-3xl p-8 h-[650px] border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-center shadow-lg">
+            <h3 class="text-xl font-bold text-slate-500">AI Waiting...</h3>
+            <p class="text-slate-400 text-sm mt-2">Select symptoms on the left.</p>
+        </div>
+        <div id="resultBox" class="hidden bg-white rounded-3xl shadow-2xl border border-slate-100 h-[650px] flex flex-col relative p-6 overflow-y-auto">
+            <h3 class="text-lg font-bold text-slate-700 mb-4">Analysis Report</h3>
+            <div id="resultsContainer" class="space-y-4"></div>
+            <button onclick="location.reload()" class="mt-6 text-xs text-slate-400 hover:text-blue-600 font-bold uppercase tracking-wider transition text-center w-full">Start New</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterSymptoms() {
+    let input = document.getElementById('searchBox').value.toLowerCase();
+    let items = document.getElementsByClassName('symptom-item');
+    for (let i = 0; i < items.length; i++) {
+        let text = items[i].innerText.toLowerCase();
+        items[i].style.display = text.includes(input) ? "" : "none";
+    }
+}
+
+async function makePrediction() {
+    const checkboxes = document.querySelectorAll('#predictForm input[type="checkbox"]:checked');
+    const selected = Array.from(checkboxes).map(cb => cb.value);
+    if (selected.length < 2) { alert("Select at least 2 symptoms."); return; }
+
+    const res = await fetch('/predict', { 
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({symptoms: selected}) 
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+
+    document.getElementById('placeholder').classList.add('hidden');
+    document.getElementById('resultBox').classList.remove('hidden');
+    
+    const container = document.getElementById('resultsContainer');
+    container.innerHTML = ''; 
+
+    data.results.forEach((item, index) => {
+        const isTop = index === 0;
+        const borderClass = isTop ? 'border-blue-200 ring-2 ring-blue-50' : 'border-slate-100';
+        container.innerHTML += `
+            <div class="bg-white p-4 rounded-xl border ${borderClass} shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="font-bold text-lg text-slate-700">${item.disease}</h4>
+                    <span class="text-sm font-bold text-slate-500">${item.confidence}%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2 mb-3">
+                    <div class="bg-blue-500 h-2 rounded-full" style="width: ${item.confidence}%"></div>
+                </div>
+                <p class="text-xs text-slate-500 bg-slate-50 p-2 rounded"><strong>Advice:</strong> ${item.advice}</p>
+            </div>`;
+    });
+}
+</script>
+<style>.custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }</style>
+{% endblock %}
